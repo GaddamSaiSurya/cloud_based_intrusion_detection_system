@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Cloud Intrusion Detection System</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: #e2e8f0;
+      color: #0f172a;
+      margin: 0;
+      padding: 28px 36px;
+      font-size: 16px;
+    }
+    .page {
+      width: 100%;
+      max-width: none;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #0f172a;
+      color: #ffffff;
+      padding: 24px 32px;
+      border-radius: 10px;
+      margin-bottom: 28px;
+    }
+    .header h1 {
+      margin: 0;
+      font-size: 26px;
+      font-weight: 600;
+    }
+    .header .acc {
+      font-size: 18px;
+      background: #1e293b;
+      padding: 10px 18px;
+      border-radius: 8px;
+    }
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 28px;
+      margin-bottom: 28px;
+    }
+    .panel {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 28px;
+      min-height: 280px;
+    }
+    .panel h2 {
+      margin: 0 0 20px;
+      font-size: 20px;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 12px;
+    }
+    .toolbar {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    select, input[type="file"], button {
+      padding: 12px 16px;
+      font-size: 15px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+    }
+    select, input[type="file"] {
+      flex: 1;
+      background: #f8fafc;
+    }
+    button {
+      background: #1d4ed8;
+      color: #ffffff;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 12px 22px;
+    }
+    button:hover {
+      background: #1e40af;
+    }
+    .status-box {
+      padding: 16px 18px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 17px;
+      margin-bottom: 14px;
+    }
+    .safe { background: #dcfce7; color: #166534; }
+    .danger { background: #fee2e2; color: #991b1b; }
+    .safe-text { color: #15803d; font-weight: 600; }
+    .danger-text { color: #dc2626; font-weight: 600; }
+    .info {
+      font-size: 15px;
+      color: #334155;
+      line-height: 1.6;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 14px;
+      font-size: 14px;
+    }
+    th, td {
+      border-bottom: 1px solid #e2e8f0;
+      padding: 10px 12px;
+      text-align: left;
+    }
+    th {
+      background: #f8fafc;
+      color: #475569;
+    }
+    .legend {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 18px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 22px 28px;
+      font-size: 14px;
+    }
+    .legend div strong {
+      display: block;
+      font-size: 15px;
+      color: #0f172a;
+      margin-bottom: 6px;
+    }
+    .legend div {
+      color: #475569;
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="header">
+      <h1>Cloud Intrusion Detection System</h1>
+      <div class="acc">Model Accuracy: <strong id="acc">—</strong></div>
+    </div>
+
+    <div class="workspace">
+      <div class="panel">
+        <h2>Single Connection Check</h2>
+        <div class="toolbar">
+          <select id="cat">
+            <option value="all">Random Connection</option>
+            <option value="normal">Normal</option>
+            <option value="dos">DoS (Flood)</option>
+            <option value="probe">Probe (Scan)</option>
+            <option value="r2l">R2L (Remote Login)</option>
+            <option value="u2r">U2R (Root Escalation)</option>
+          </select>
+          <button onclick="runSingle()">Check</button>
+        </div>
+        <div id="singleOut" class="info">Pick a traffic type and click Check.</div>
+      </div>
+
+      <div class="panel">
+        <h2>Batch Log File Scan</h2>
+        <div class="toolbar">
+          <input type="file" id="csvFile" accept=".csv,.txt" />
+          <button onclick="runBatch()">Scan File</button>
+        </div>
+        <div id="batchOut" class="info">Upload a CSV or TXT traffic file to scan.</div>
+      </div>
+    </div>
+
+    <div class="legend">
+      <div><strong>NORMAL</strong>Regular safe network traffic.</div>
+      <div><strong>DOS</strong>Traffic flood meant to overload a server.</div>
+      <div><strong>PROBE</strong>Port or network scanning activity.</div>
+      <div><strong>R2L</strong>Unauthorized remote login attempt.</div>
+      <div><strong>U2R</strong>Attempt to gain admin/root privileges.</div>
+    </div>
+  </div>
+
+  <script>
+    fetch("/api/metrics")
+      .then(r => r.json())
+      .then(d => { document.getElementById("acc").textContent = d.accuracy + "%"; });
+
+    async function runSingle() {
+      const cat = document.getElementById("cat").value;
+      const res = await fetch(`/api/predict-sample?category=${encodeURIComponent(cat)}`);
+      const d = await res.json();
+
+      const conf = Math.max(...Object.values(d.probabilities));
+      const boxClass = d.is_abnormal ? "status-box danger" : "status-box safe";
+      const label = d.is_abnormal
+        ? `ATTACK DETECTED: ${d.predicted_category.toUpperCase()} (${conf}%)`
+        : `NORMAL TRAFFIC (${conf}%)`;
+
+      const s = d.traffic_summary || {};
+      document.getElementById("singleOut").innerHTML = `
+        <div class="${boxClass}">${label}</div>
+        <div class="info">
+          Protocol: <strong>${s.protocol_type || "-"}</strong> &nbsp;|&nbsp;
+          Service: <strong>${s.service || "-"}</strong> &nbsp;|&nbsp;
+          Actual Label: <strong>${d.ground_truth.toUpperCase()}</strong>
+        </div>
+      `;
+    }
+
+    async function runBatch() {
+      const fileInput = document.getElementById("csvFile");
+      if (!fileInput.files.length) return alert("Select a file first.");
+
+      const fd = new FormData();
+      fd.append("file", fileInput.files[0]);
+      document.getElementById("batchOut").textContent = "Scanning...";
+
+      const res = await fetch("/api/predict-csv", { method: "POST", body: fd });
+      const d = await res.json();
+      if (d.error) {
+        document.getElementById("batchOut").textContent = d.error;
+        return;
+      }
+
+      const rows = d.sample_records.slice(0, 10).map(r => `
+        <tr>
+          <td>#${r.row}</td>
+          <td>${r.protocol} / ${r.service}</td>
+          <td class="${r.status === "Abnormal" ? "danger-text" : "safe-text"}">
+            ${r.prediction.toUpperCase()}
+          </td>
+        </tr>
+      `).join("");
+
+      document.getElementById("batchOut").innerHTML = `
+        <div class="info">
+          Total: <strong>${d.total_analyzed}</strong> &nbsp;|&nbsp;
+          <span class="safe-text">Normal: ${d.normal_count}</span> &nbsp;|&nbsp;
+          <span class="danger-text">Attacks: ${d.abnormal_count}</span>
+        </div>
+        <table>
+          <thead><tr><th>Row</th><th>Protocol / Service</th><th>Result</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+    }
+  </script>
+</body>
+</html>

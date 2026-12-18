@@ -1,0 +1,103 @@
+{
+  "dataset": "NSL-KDD",
+  "train_records": 125973,
+  "test_records": 22544,
+  "selected_feature_count": 30,
+  "accuracy": 74.65,
+  "precision": 78.7,
+  "recall": 74.65,
+  "f1_score": 69.98,
+  "labels": [
+    "dos",
+    "normal",
+    "probe",
+    "r2l",
+    "u2r"
+  ],
+  "confusion_matrix": [
+    [
+      5806,
+      1532,
+      135,
+      0,
+      1
+    ],
+    [
+      66,
+      9433,
+      206,
+      2,
+      4
+    ],
+    [
+      166,
+      696,
+      1559,
+      0,
+      0
+    ],
+    [
+      0,
+      2832,
+      7,
+      26,
+      6
+    ],
+    [
+      0,
+      58,
+      0,
+      5,
+      4
+    ]
+  ],
+  "test_class_distribution": {
+    "normal": 9711,
+    "dos": 7474,
+    "r2l": 2871,
+    "probe": 2421,
+    "u2r": 67
+  },
+  "top_features": [
+    {
+      "feature": "src_bytes",
+      "importance": 12.95
+    },
+    {
+      "feature": "dst_host_srv_count",
+      "importance": 10.73
+    },
+    {
+      "feature": "dst_bytes",
+      "importance": 10.73
+    },
+    {
+      "feature": "logged_in",
+      "importance": 5.45
+    },
+    {
+      "feature": "dst_host_serror_rate",
+      "importance": 4.65
+    },
+    {
+      "feature": "dst_host_diff_srv_rate",
+      "importance": 4.25
+    },
+    {
+      "feature": "srv_count",
+      "importance": 4.05
+    },
+    {
+      "feature": "dst_host_same_src_port_rate",
+      "importance": 3.91
+    },
+    {
+      "feature": "hot",
+      "importance": 3.64
+    },
+    {
+      "feature": "dst_host_count",
+      "importance": 3.62
+    }
+  ]
+}
